@@ -1,0 +1,29 @@
+// The backlog trap. HousingPractice (SYNTHETIC data)
+// Model: DimDate[date] -> Repairs[reported_date] ACTIVE, -> Repairs[completed_date] INACTIVE.
+// Visual: line chart or table, DimDate[year] and DimDate[month_num] on the axis.
+
+// WRONG: filters to repairs REPORTED in the month (active relationship)
+// that are still open TODAY. Same mistake as SQL step 2.
+Open Repairs (Wrong) =
+CALCULATE (
+    COUNTROWS ( Repairs ) + 0,   // + 0 shows 0 instead of blank
+    ISBLANK ( Repairs[completed_date] )
+)
+
+// RIGHT: ignore the month filter on the fact table, then rebuild "open at month end"
+// from both dates against the last date in the current filter context.
+Open Repairs at Month End =
+VAR MonthEnd = MAX ( DimDate[date] )
+RETURN
+    CALCULATE (
+        COUNTROWS ( Repairs ),
+        REMOVEFILTERS ( DimDate ),
+        Repairs[reported_date] <= MonthEnd,
+        ISBLANK ( Repairs[completed_date] ) || Repairs[completed_date] > MonthEnd
+    )
+
+Backlog Gap = [Open Repairs at Month End] - [Open Repairs (Wrong)]
+
+// CHECK: for 3 months, these must match SQL step 4 open_right and open_wrong exactly.
+// If DimDate runs past the last repair date, the right measure flattens at the end:
+// limit the visual to months up to the last reported_date.

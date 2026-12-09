@@ -1,0 +1,27 @@
+# Power BI and SQL Server local files
+*.pbix.bak
+*.pbit.bak
+.pbi/
+*.bak
+*.mdf
+*.ldf
+*.ndf
+
+# Credentials and local settings
+.env
+*.env
+*.dtsConfig
+*.udl
+*.publishsettings
+connections.json
+secrets*
+
+# Editor and OS files
+.vs/
+.vscode/
+*.suo
+*.user
+Thumbs.db
+.DS_Store
+desktop.ini
+~$*
