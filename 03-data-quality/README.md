@@ -115,4 +115,4 @@ The test is the same everywhere: after any join, check the total still matches t
 
 1. Run `sql/01_setup_housingpractice.sql` in SSMS (F5). Check `SELECT COUNT(*) FROM dbo.Repairs;` returns 430.
 2. Run `data_quality.sql` step by step in one window and compare each result to its EXPECT comment.
-3. Optional: build the model in Power BI Desktop. Load `Repairs` and `Contractors` from `localhost\SQLEXPRESS`, check the relationship above, add the columns and measures, and run the four DAX queries at the bottom of the measures file in DAX query view.
+3. Optional: open [`data_quality.pbix`](data_quality.pbix) (Repairs and Contractors only, connects to `localhost\SQLEXPRESS`, needs a recent Power BI Desktop because it is saved in the enhanced report format, PBIR). A hidden third page holds the check visuals. Or build it yourself: load `Repairs` and `Contractors`, check the relationship above, add the columns and measures, and run the DAX queries at the bottom of the measures file in DAX query view.
