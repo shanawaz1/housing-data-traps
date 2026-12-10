@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or contractor.
 
-> **Status:** every SQL result below was confirmed on SQL Server 2022 on 10 Dec 2026. Power BI check pending.
+> **Checked:** every SQL result below was confirmed on SQL Server 2022, and every measure matches it in all 31 months in Power BI Desktop (10 Dec 2026).
 
 ## The question
 
@@ -55,7 +55,7 @@ Why not make the completed date relationship active instead? Then every "reporte
 | 6 | Flow check: open at start + reported - completed = open at end | Right balances in 31 of 31 months, wrong in 3 |
 | 7 | The repairs behind October's numbers | 12 completed in Oct (sum 284 days); 7 reported in Oct (4 done, 3 open) |
 
-[`two_dates_measures.dax`](two_dates_measures.dax) has the same logic as Power BI measures: `Repairs Reported`, `Repairs Completed (Wrong)`, `Repairs Completed`, `Avg Days to Complete (Wrong)`, `Avg Days to Complete` and `Completed Gap`.
+[`two_dates_measures.dax`](two_dates_measures.dax) has the same logic as Power BI measures: `Repairs Reported`, `Repairs Completed (Wrong)`, `Repairs Completed`, `Avg Days to Complete (Wrong)`, `Avg Days to Complete` and `Completed Gap`. Checked in Power BI Desktop on 10 Dec 2026: reported, both completed counts and both averages match SQL step 4 in every one of the 31 months.
 
 ## Result
 
