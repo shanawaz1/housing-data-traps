@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or contractor.
 
-> **Status: NOT YET RUN ON SQL SERVER.** Every expected result was computed from the setup script on 10 Dec 2026. This line is replaced once the SQL and the Power BI measures are checked.
+> **Status: Power BI checked, SQL not yet run on SQL Server.** Every Power BI measure matches the expected results (10 Dec 2026). The SQL expected results were computed from the setup script and are still to be confirmed on SQL Server.
 
 ## The question
 
@@ -53,7 +53,14 @@ The second problem is repair 11, completed 5 days **before** it was reported. It
 
 ## Result
 
-*Power BI pages to be added (1080 x 1080): page 1 the headline, page 2 the checks.*
+![Power BI page. Headline: £9,332 of repair spend has no contractor; the usual report shows £0. Cards: spend with no contractor £9,332 vs £0 in the usual report; 778 days open with nobody assigned. Bar chart of spend by contractor, Apr 2024 to Oct 2026, with '(No contractor)' highlighted at £9,332, above Contractor 08 at £6,355. Synthetic data.](images/data_quality_dashboard.png)
+
+*Built in Power BI Desktop with the measures in this folder. Synthetic data.*
+
+![Table titled '10 checks. 4 failed. 2 nobody knew about.' Rows: completed before reported 1 repair, £490, -5 days; negative cost 1, -£150; no contractor 15, £9,332, 20.13 days; no contractor still open 3; passes all checks 410, £201,213, 15.92 days. Notes: repair 11 counts as on time; open repairs have no cost yet; 1 duplicate found only in SQL. Synthetic data.](images/data_quality_checks.png)
+
+*The repairs behind the headline, grouped by the check they fail. Same logic as SQL steps 6 and 7.*
+
 
 - **18 of 430 repairs (4.2%) have no contractor.** 15 are finished and cost £9,332.30 between them. If this were a real landlord, nobody could say who did the work, check the invoice, or call anyone back if the fix failed.
 - **The usual report drops all 18 without an error.** It shows £201,553.25 against a true £210,885.55. As a "contractor", the gap would rank 8th of 9, ahead of Contractor 08 (£6,354.86).
