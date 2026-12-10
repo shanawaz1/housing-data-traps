@@ -3,7 +3,8 @@
    Database: HousingPractice (SYNTHETIC data, built for practice; not a real landlord).
    Build it first with sql/01_setup_housingpractice.sql.
    Run each step in order, in ONE query window (steps 4 to 6 share a temp table).
-   Each step says what result to expect.
+   Each step says what result to expect, and every EXPECT below is the real
+   result from SQL Server 2022 on 10 Dec 2026.
    ===================================================================== */
 USE HousingPractice;
 GO

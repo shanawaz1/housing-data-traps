@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or contractor.
 
-> **Status:** expected results were calculated from the setup script's data. SQL Server and Power BI confirmation pending.
+> **Status:** every SQL result below was confirmed on SQL Server 2022 on 10 Dec 2026. Power BI check pending.
 
 ## The question
 
@@ -66,7 +66,7 @@ Why not make the completed date relationship active instead? Then every "reporte
 - The wrong count is off in **28 of 31** months: too low in 13, too high in 15. It is not a steady bias you can adjust for.
 - **The flow check proves which is right.** The backlog was 39 at the end of September. 7 repairs were reported in October and 12 completed, leaving 34, which matches the month-end backlog from part 1. The wrong count implies the backlog grew to 42. It actually fell to 34.
 
-Full step 4 and step 6 output:
+Full step 4 and step 6 output (SQL Server 2022, 10 Dec 2026):
 
 | Month | Reported | Completed (by month reported) | Completed (by month completed) | Avg days (by month reported) | Avg days (by month completed) | Open at start | Open at end | Open at end implied by the wrong count |
 |---|---|---|---|---|---|---|---|---|
