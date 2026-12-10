@@ -120,12 +120,14 @@ AVERAGEX (
 // ORDER BY [Spend] DESC
 //
 // 3. July 2025, by month completed, same as SQL step 5.
+//    KEEPFILTERS matters: without it, the NOT ISBLANK filter on completed_date REPLACES the
+//    July filter on the same column, and Completed shows 396 (every completed repair).
 //    EXPECT: Completed 16, WithinAll 13, Within 12, AvgAll 11.4375, Avg 12.53.
 //
 // EVALUATE
 // CALCULATETABLE (
 //     ROW (
-//         "Completed", CALCULATE ( [Repair Count], NOT ISBLANK ( Repairs[completed_date] ) ),
+//         "Completed", CALCULATE ( [Repair Count], KEEPFILTERS ( NOT ISBLANK ( Repairs[completed_date] ) ) ),
 //         "WithinAll", [Within Target (All Rows)], "Within", [Within Target],
 //         "AvgAll", [Avg Days (All Rows)], "Avg", [Avg Days to Complete]
 //     ),
