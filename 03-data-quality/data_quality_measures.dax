@@ -17,7 +17,8 @@ COALESCE ( RELATED ( Contractors[name] ), "(No contractor)" )
 Days =
 INT ( COALESCE ( Repairs[completed_date], DATE ( 2026, 10, 31 ) ) - Repairs[reported_date] )
 
-// Which check the row fails, same order as SQL step 7. Blank = passes every check.
+// Which check the row fails, same order as SQL step 7. Rows that fail nothing get
+// "Passes all checks", so a blank never has to mean "fine".
 // The duplicate rule is left to SQL (step 6): it needs a comparison across rows.
 Issue =
 SWITCH (
@@ -25,7 +26,8 @@ SWITCH (
     ISBLANK ( Repairs[contractor_id] ) && ISBLANK ( Repairs[completed_date] ), "No contractor, still open",
     NOT ISBLANK ( Repairs[completed_date] ) && Repairs[completed_date] < Repairs[reported_date], "Completed before reported",
     Repairs[cost] <= 0 && NOT ISBLANK ( Repairs[cost] ), "Negative cost",
-    ISBLANK ( Repairs[contractor_id] ), "No contractor"
+    ISBLANK ( Repairs[contractor_id] ), "No contractor",
+    "Passes all checks"
 )
 
 // ---------- Measures ----------
@@ -139,6 +141,6 @@ AVERAGEX (
 //     SELECTCOLUMNS ( Repairs,
 //         "repair_id", Repairs[repair_id], "Issue", Repairs[Issue], "Category", Repairs[category],
 //         "Priority", Repairs[priority], "Days", Repairs[Days], "Cost", Repairs[cost] ),
-//     NOT ISBLANK ( [Issue] )
+//     [Issue] <> "Passes all checks"
 // )
 // ORDER BY [Issue], [repair_id]
