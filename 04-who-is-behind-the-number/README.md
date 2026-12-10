@@ -104,4 +104,4 @@ The test is the same everywhere: if a count of a dimension never changes when yo
 
 1. Run `sql/01_setup_housingpractice.sql` in SSMS (F5). Check `SELECT COUNT(*) FROM dbo.Repairs;` returns 430.
 2. Run `who_is_behind.sql` step by step in one window and compare each result to its EXPECT comment.
-3. In Power BI, open the part 3 model (`Repairs` and `Contractors`, source `localhost\SQLEXPRESS`), add the measures, and run the four DAX queries at the bottom of the measures file in DAX query view.
+3. Optional: open [`who_is_behind.pbix`](who_is_behind.pbix) (Repairs and Contractors only, connects to `localhost\SQLEXPRESS`, needs a recent Power BI Desktop because it is saved in the enhanced report format, PBIR). Or build it yourself: open the part 3 model, add the measures, and run the four DAX queries at the bottom of the measures file in DAX query view. The bar chart on page 1 also needs the `Count Method` label table and the `Contractor Count by Method` measure (a `SWITCH` over the four counts).
