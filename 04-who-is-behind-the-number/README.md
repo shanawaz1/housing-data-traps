@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or contractor.
 
-> **Status:** every SQL result below was confirmed on SQL Server (10 Dec 2026). Power BI check still to do. The two images are layout mockups, to be replaced by the Power BI pages.
+> **Checked:** every SQL result below was confirmed on SQL Server, and the Power BI measures match it in Power BI Desktop (10 Dec 2026).
 
 ## The question
 
@@ -62,17 +62,18 @@ For a plain count, counting on the fact table with `DISTINCTCOUNTNOBLANK` is sim
 
 ## Result
 
-![Power BI page mockup. Headline: Plumbing emergencies: the report says 8 contractors. Only 1 active one is behind them. Cards: 1 active contractor vs 8 in the usual count; 3 of 6 plumbing emergencies sent to a contractor marked inactive. Bar chart of four ways to count the contractors behind 7 plumbing emergencies: count the contractor list 8, count IDs on the repairs table 3, CROSSFILTER did the work 2, still marked active 1. Synthetic data.](images/who_is_behind_dashboard.png)
+![Power BI page. Headline: Plumbing emergencies: the report says 8 contractors. Only 1 active one is behind them. Cards: 1 active contractor vs 8 in the usual Power BI count; 3 of 6 emergencies sent to a contractor now inactive. Bar chart of four ways to count the contractors behind 7 plumbing emergencies: count the contractor list 8, count IDs on the repairs table 3, CROSSFILTER did the work 2, still marked active 1. Synthetic data.](images/who_is_behind_dashboard.png)
 
-*Layout mockup. To be replaced by the Power BI page built with the measures in this folder. Synthetic data.*
+*Built in Power BI Desktop with the measures in this folder. The four bars use a small disconnected label table and one SWITCH measure. Synthetic data.*
 
-![Table titled 'Every type of emergency rests on one active contractor. The usual count says 8 for all of them.' One row per emergency type with repairs, usual count 8, IDs on repairs, did the work and still active. Plumbing shaded: 7 repairs, 8, 3, 2, 1, Contractors 02 and 08 (inactive). All emergencies: 38, 8, 9, 8, 7. Synthetic data.](images/who_is_behind_by_type.png)
+![Power BI table titled 'Every type of emergency rests on one active contractor. The usual count says 8 for all of them.' One row per emergency type with repairs, usual count, did the work, still active and who did the work. The usual count is 8 on every row; still active is 1 on every row. Plumbing shaded: 7 repairs, 8, 2, 1, Contractor 02 and Contractor 08 (inactive). All emergencies: 38, 8, 8, 7. Notes: the usual count never moves; counting IDs on the repairs table gives 9 out of 8; Contractor 08, now marked inactive, took 3 of 6 plumbing emergencies. Synthetic data.](images/who_is_behind_by_type.png)
 
-*The same four counts for every emergency type. Same logic as SQL step 2.*
+*The counts for every emergency type. Same logic as SQL step 2.*
 
 - **The usual count says 8 contractors stand behind every type of emergency.** Every type actually rests on one active contractor.
 - **Plumbing gets four answers to one question.** 8 (the whole list), 3 (two contractors plus a blank), 2 (who did the work), 1 (who is still marked active).
-- **3 of the 6 assigned plumbing emergencies went to Contractor 08, marked inactive.** That includes the two most recent, in March and August 2026. The active plumbing contractor's last emergency was August 2025.
+- **3 of the 6 assigned plumbing emergencies went to Contractor 08, now marked inactive.** That includes the two most recent, in March and August 2026. The active plumbing contractor's last emergency was August 2025.
+- **The blank fooled the count twice.** `DISTINCTCOUNT` counted repair 127's blank ID as a third plumbing contractor. Then `Contractors[is_active] = FALSE()` counted it as inactive, because in DAX `BLANK() = FALSE()` is true: the card showed 4 of 6 until the measure used `==`, which treats blank and FALSE as different.
 - **One contractor did a third of all emergencies.** Contractor 01 (Heating) did all 13 heating emergencies, 13 of 38 overall.
 - **The flag cannot be checked.** Contractor 08's last job (17 Aug 2026) is a week older than active Contractor 05's (24 Aug 2026). Either it left in the last 10 weeks of the data or the flag is wrong. With no end date, the data cannot say which.
 - **A question, not a verdict.** On plumbing emergencies, the active contractor averaged 20.3 days against a 1-day target (1 of 3 within target), the inactive one 4.3 days (2 of 3). Three jobs each is far too few to judge a contractor on. It is the question to ask before relying on one firm for every plumbing emergency.
