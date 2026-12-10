@@ -59,7 +59,9 @@ Why not make the completed date relationship active instead? Then every "reporte
 
 ## Result
 
-![Line chart, Apr 2024 to Oct 2026, of repairs completed per month counted two ways. The two lines cross back and forth, then split in October 2026: 12 by month completed, 4 by month reported. Synthetic data.](images/two_dates_chart.png)
+![Power BI page. Headline: October: the team completed 12 repairs, the usual report said 4. Line chart of repairs completed per month, Apr 2024 to Oct 2026, counted by month completed and by month reported. Cards for October 2026: actually completed 12 vs 4 shown by the usual report; average days 23.7 vs 5.5; 7 reported; 8 missing from the report. Synthetic data.](images/two_dates_dashboard.png)
+
+*Built in Power BI Desktop with the measures in this folder. Synthetic data.*
 
 - **October 2026:** 12 repairs completed, not 4. Average 23.7 days, not 5.5.
 - The wrong average made October look like the **fastest** of 31 months. By completion month it was one of the **three slowest**.
