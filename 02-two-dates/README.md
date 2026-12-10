@@ -129,4 +129,4 @@ The test: if a measure is about something that **happened** in a period (complet
 
 1. Run `sql/01_setup_housingpractice.sql` in SSMS (F5). Check `SELECT COUNT(*) FROM dbo.Repairs;` returns 430.
 2. Run `two_dates.sql` step by step in one window and compare each result to its EXPECT comment.
-3. Optional: load `Repairs` and `DimDate` into Power BI, set the two relationships above (one active, one inactive) and add the measures.
+3. Optional: open [`two_dates.pbix`](two_dates.pbix) (Repairs and DimDate only, connects to `localhost\SQLEXPRESS`, needs a recent Power BI Desktop because it is saved in the enhanced report format, PBIR). Or build it yourself: load `Repairs` and `DimDate`, set the two relationships above (one active, one inactive) and add the measures.
