@@ -1,0 +1,61 @@
+// Two dates, one fact. HousingPractice (SYNTHETIC data)
+// Model: DimDate[date] -> Repairs[reported_date]   ACTIVE
+//        DimDate[date] -> Repairs[completed_date]  INACTIVE (dashed line)
+// Visual: table or line chart with DimDate[year] and DimDate[month_num] on the axis,
+// limited to Apr 2024 to Oct 2026 (DimDate runs on to Mar 2027).
+
+// Counts every repair reported in the month (uses the active relationship).
+Repairs Reported =
+COUNTROWS ( Repairs )
+
+// WRONG: counts repairs that have a completed_date, but the month filter still
+// arrives through the ACTIVE relationship, so it is grouped by month REPORTED.
+// Same mistake as SQL step 2. Oct 2026 shows 4.
+Repairs Completed (Wrong) =
+CALCULATE (
+    COUNTROWS ( Repairs ),
+    NOT ISBLANK ( Repairs[completed_date] )
+)
+
+// RIGHT: switch on the inactive relationship for this one calculation.
+// USERELATIONSHIP replaces the active reported_date path with completed_date,
+// so the month filter now lands on the completion date. Oct 2026 shows 12.
+// The NOT ISBLANK filter matters on the TOTAL row: with no date filter at all, the
+// relationship filters nothing and the total would be 430, open repairs included.
+Repairs Completed =
+CALCULATE (
+    COUNTROWS ( Repairs ),
+    USERELATIONSHIP ( DimDate[date], Repairs[completed_date] ),
+    NOT ISBLANK ( Repairs[completed_date] )
+)
+
+// Average days from reported to completed, for completed repairs in the current filter.
+// The bad-order row (completed before reported) is excluded, as in the SQL.
+// On its own, the month filter arrives via reported_date: this is the WRONG view.
+// Oct 2026 shows 5.5.
+Avg Days to Complete (Wrong) =
+AVERAGEX (
+    FILTER (
+        Repairs,
+        NOT ISBLANK ( Repairs[completed_date] )
+            && Repairs[completed_date] >= Repairs[reported_date]
+    ),
+    DATEDIFF ( Repairs[reported_date], Repairs[completed_date], DAY )
+)
+
+// RIGHT: same calculation, month filter on the completion date. Oct 2026 shows 23.7.
+Avg Days to Complete =
+CALCULATE (
+    [Avg Days to Complete (Wrong)],
+    USERELATIONSHIP ( DimDate[date], Repairs[completed_date] )
+)
+
+Completed Gap = [Repairs Completed] - [Repairs Completed (Wrong)]
+
+// CHECK against SQL step 4, every month:
+//   Repairs Reported = reported, Repairs Completed (Wrong) = completed_wrong,
+//   Repairs Completed = completed_right, the two averages = avg_days_wrong / avg_days_right
+//   (format the averages to 1 decimal place).
+// Totals row (no month filter): Reported 430, Completed (Wrong) 396, Completed 396.
+//   The totals match on purpose: the wrong measure loses no repairs, it puts them in the wrong month.
+// Jun 2026 avg right is exactly 17.25. SQL rounds it to 17.3; check Power BI shows 17.3 too.
