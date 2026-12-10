@@ -1,0 +1,144 @@
+// Data quality. HousingPractice (SYNTHETIC data)
+// Model: two tables only, Repairs and Contractors.
+//        Contractors[contractor_id] 1 -> * Repairs[contractor_id], single direction.
+// Repairs with a blank contractor_id have nothing to match, so Power BI puts them
+// against a blank Contractors row. A visual by contractor shows them as "(Blank)".
+// The usual way the gap disappears: someone filters "(Blank)" out of the visual to tidy
+// it, or the table was loaded from a SQL view built with an INNER JOIN (SQL step 2).
+
+// ---------- Calculated columns on Repairs ----------
+
+// Puts a readable name on the blank, so the gap shows up as a bar of its own.
+Contractor =
+COALESCE ( RELATED ( Contractors[name] ), "(No contractor)" )
+
+// Days from reported to completed, or to 31 Oct 2026 (end of data) if still open.
+// INT of a date minus a date gives whole days, and keeps the sign, so repair 11 shows -5.
+Days =
+INT ( COALESCE ( Repairs[completed_date], DATE ( 2026, 10, 31 ) ) - Repairs[reported_date] )
+
+// Which check the row fails, same order as SQL step 7. Blank = passes every check.
+// The duplicate rule is left to SQL (step 6): it needs a comparison across rows.
+Issue =
+SWITCH (
+    TRUE (),
+    ISBLANK ( Repairs[contractor_id] ) && ISBLANK ( Repairs[completed_date] ), "No contractor, still open",
+    NOT ISBLANK ( Repairs[completed_date] ) && Repairs[completed_date] < Repairs[reported_date], "Completed before reported",
+    Repairs[cost] <= 0 && NOT ISBLANK ( Repairs[cost] ), "Negative cost",
+    ISBLANK ( Repairs[contractor_id] ), "No contractor"
+)
+
+// ---------- Measures ----------
+
+Repair Count = COUNTROWS ( Repairs )
+
+Total Spend = SUM ( Repairs[cost] )
+
+// What the usual report shows: only repairs that have a contractor.
+// Same total as the INNER JOIN in SQL step 2.
+Spend (Usual Report) =
+CALCULATE ( [Total Spend], NOT ISBLANK ( Repairs[contractor_id] ) )
+
+Spend No Contractor =
+CALCULATE ( [Total Spend], ISBLANK ( Repairs[contractor_id] ) )
+
+Repairs No Contractor =
+CALCULATE ( [Repair Count], ISBLANK ( Repairs[contractor_id] ) )
+
+Open No Contractor =
+CALCULATE ( [Repair Count], ISBLANK ( Repairs[contractor_id] ), ISBLANK ( Repairs[completed_date] ) )
+
+// Longest-open repair with nobody assigned, in days to 31 Oct 2026.
+Oldest Unassigned Days =
+CALCULATE ( MAX ( Repairs[Days] ), ISBLANK ( Repairs[contractor_id] ), ISBLANK ( Repairs[completed_date] ) )
+
+Bad Order Repairs =
+COUNTROWS (
+    FILTER (
+        Repairs,
+        NOT ISBLANK ( Repairs[completed_date] )
+            && Repairs[completed_date] < Repairs[reported_date]
+    )
+)
+
+// Within target, counting every completed row. Repair 11 (-5 days) passes.
+Within Target (All Rows) =
+COUNTROWS (
+    FILTER (
+        Repairs,
+        NOT ISBLANK ( Repairs[completed_date] )
+            && Repairs[Days] <= Repairs[target_days]
+    )
+)
+
+// Within target, leaving out rows completed before they were reported.
+Within Target =
+COUNTROWS (
+    FILTER (
+        Repairs,
+        NOT ISBLANK ( Repairs[completed_date] )
+            && Repairs[completed_date] >= Repairs[reported_date]
+            && Repairs[Days] <= Repairs[target_days]
+    )
+)
+
+Avg Days (All Rows) =
+AVERAGEX ( FILTER ( Repairs, NOT ISBLANK ( Repairs[completed_date] ) ), Repairs[Days] )
+
+Avg Days to Complete =
+AVERAGEX (
+    FILTER (
+        Repairs,
+        NOT ISBLANK ( Repairs[completed_date] )
+            && Repairs[completed_date] >= Repairs[reported_date]
+    ),
+    Repairs[Days]
+)
+
+// ---------- CHECK against SQL (paste into DAX query view, run one EVALUATE at a time) ----------
+//
+// 1. Totals. EXPECT: Repairs 430, NoContractor 18, OpenNoContractor 3, OldestDays 778,
+//    Spend 210885.55, SpendUsual 201553.25, SpendNoContractor 9332.30, BadOrder 1,
+//    WithinAll 307, Within 306, AvgAll 16.0, Avg 16.05 (SQL rounds it to 16.1).
+//
+// EVALUATE
+// ROW (
+//     "Repairs", [Repair Count], "NoContractor", [Repairs No Contractor],
+//     "OpenNoContractor", [Open No Contractor], "OldestDays", [Oldest Unassigned Days],
+//     "Spend", [Total Spend], "SpendUsual", [Spend (Usual Report)],
+//     "SpendNoContractor", [Spend No Contractor], "BadOrder", [Bad Order Repairs],
+//     "WithinAll", [Within Target (All Rows)], "Within", [Within Target],
+//     "AvgAll", [Avg Days (All Rows)], "Avg", [Avg Days to Complete]
+// )
+//
+// 2. Spend by contractor, same as SQL step 4. EXPECT 9 rows; (No contractor) 18 / 9332.30.
+//
+// EVALUATE
+// SUMMARIZECOLUMNS ( Repairs[Contractor], "Repairs", [Repair Count], "Spend", [Total Spend] )
+// ORDER BY [Spend] DESC
+//
+// 3. July 2025, by month completed, same as SQL step 5.
+//    EXPECT: Completed 16, WithinAll 13, Within 12, AvgAll 11.4375, Avg 12.53.
+//
+// EVALUATE
+// CALCULATETABLE (
+//     ROW (
+//         "Completed", CALCULATE ( [Repair Count], NOT ISBLANK ( Repairs[completed_date] ) ),
+//         "WithinAll", [Within Target (All Rows)], "Within", [Within Target],
+//         "AvgAll", [Avg Days (All Rows)], "Avg", [Avg Days to Complete]
+//     ),
+//     Repairs[completed_date] >= DATE ( 2025, 7, 1 ),
+//     Repairs[completed_date] <= DATE ( 2025, 7, 31 )
+// )
+//
+// 4. The rows behind it. EXPECT 20 rows (SQL step 7 has 21: the duplicate, repair 430,
+//    is only caught in SQL). Repair 204 shows 778 days, repair 11 shows -5.
+//
+// EVALUATE
+// FILTER (
+//     SELECTCOLUMNS ( Repairs,
+//         "repair_id", Repairs[repair_id], "Issue", Repairs[Issue], "Category", Repairs[category],
+//         "Priority", Repairs[priority], "Days", Repairs[Days], "Cost", Repairs[cost] ),
+//     NOT ISBLANK ( [Issue] )
+// )
+// ORDER BY [Issue], [repair_id]
