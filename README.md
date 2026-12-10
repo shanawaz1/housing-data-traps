@@ -2,7 +2,7 @@
 
 **Question:** Where do common repairs, complaints and rent queries give a housing manager the wrong answer, and what is the fix?
 **Data:** HousingPractice, a synthetic SQL Server database of a small housing provider (60 properties, 430 repairs, Apr 2024 to Oct 2026).
-**Result so far:** The usual month-end backlog query showed 3 open repairs when the real figure was 34. [See the backlog trap.](01-backlog-trap/)
+**Result so far:** The usual month-end backlog query showed 3 open repairs when the real figure was 34. [See the backlog trap.](01-backlog-trap/) The usual "completed this month" report showed 4 repairs when the team completed 12. [See two dates, one fact.](02-two-dates/)
 
 > **Synthetic data.** Every row was generated for practice. None of it describes a real landlord, tenant, property or contractor, and none of it comes from any employer.
 
@@ -11,6 +11,7 @@
 | Part | Business problem | Finding | Folder |
 |---|---|---|---|
 | 1 | The backlog trap | Real month-end backlog 34, common query 3 | [01-backlog-trap](01-backlog-trap/) |
+| 2 | Two dates, one fact | Oct 2026: 12 repairs completed in 23.7 days, usual report 4 in 5.5 | [02-two-dates](02-two-dates/) |
 
 More parts are added as they are published.
 
@@ -42,6 +43,7 @@ Some data quality issues are deliberate, such as repairs with no contractor and 
 ```
 sql/                 setup script that builds HousingPractice
 01-backlog-trap/     queries, measures, README and chart for part 1
+02-two-dates/        queries, measures, README and chart for part 2
 ```
 
 Each part has its own README with the question, data, model, queries and measures, result and limitations, and the result you should get from every query.
