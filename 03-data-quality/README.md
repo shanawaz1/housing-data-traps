@@ -100,6 +100,7 @@ The test is the same everywhere: after any join, check the total still matches t
 - **Synthetic data.** The issues were planted when the data was generated (except that two of them were not on anyone's list). The method transfers; the £9,332 does not describe any real organisation.
 - **Earlier parts include these rows.** Parts 1 and 2 count the duplicate (repair 430) and the -£150 cost as they are. Neither changes their October 2026 headlines: repair 430 was reported in March 2026 and closed in May 2026. Removing it would make the total 429 repairs and 395 completed.
 - **The duplicate rule is strict.** It only catches exact copies. A copy with a typo in the cost would get through.
+- **Averages are pulled by long jobs.** Turnaround is shown as a mean so the effect of repair 11 is easy to see. A real report should show the median or the share done within a set number of days alongside it.
 - **Calendar days.** Target tests use calendar days. Real repair targets are often in working days.
 - **The checks only find what they look for.** Ten rules is a start, not a guarantee.
 
