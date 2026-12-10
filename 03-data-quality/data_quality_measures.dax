@@ -44,6 +44,17 @@ CALCULATE ( [Total Spend], NOT ISBLANK ( Repairs[contractor_id] ) )
 Spend No Contractor =
 CALCULATE ( [Total Spend], ISBLANK ( Repairs[contractor_id] ) )
 
+// For the hook card: what the usual report says about spend with no contractor. Returns 0.
+// Both filters sit in ONE CALCULATE, so they combine (AND) and nothing can pass.
+// Do NOT write CALCULATE ( [Spend No Contractor], NOT ISBLANK ( ... ) ): the inner
+// ISBLANK filter on the same column would overwrite the outer one and return 9,332.30.
+Spend No Contractor (Usual Report) =
+CALCULATE (
+    [Total Spend],
+    ISBLANK ( Repairs[contractor_id] ),
+    NOT ISBLANK ( Repairs[contractor_id] )
+) + 0
+
 Repairs No Contractor =
 CALCULATE ( [Repair Count], ISBLANK ( Repairs[contractor_id] ) )
 
