@@ -1,0 +1,160 @@
+// Who is behind the number? HousingPractice (SYNTHETIC data)
+// Model: same as part 3. Two tables, Repairs and Contractors.
+//        Contractors[contractor_id] 1 -> * Repairs[contractor_id], single direction.
+//        LEAVE IT SINGLE. Do not set the relationship to "Both" in the model view.
+//        CROSSFILTER below turns on the other direction for one measure only.
+// Reuses from part 3: the Contractor column and the Repair Count measure.
+// Repairs[priority] and Repairs[category] live on the FACT table. Filters flow from
+// Contractors (one side) to Repairs (many side), never back. So a filter on priority
+// or category never reaches the Contractors table on its own.
+
+// ---------- 1. The usual measure ----------
+// Counts rows in the contractor list. Slice it by Repairs[priority] or Repairs[category]
+// and the filter cannot reach Contractors, so it returns 8 on every row.
+// It is right at the top level (every contractor has done every priority), which is
+// why it passes a quick check.
+Contractors (Usual) =
+COUNTROWS ( Contractors )
+
+// ---------- 2. Counting on the fact table ----------
+// The usual "fix": count the IDs on Repairs instead. Filters on Repairs now apply.
+// But DISTINCTCOUNT counts BLANK as a value, so a repair with no contractor adds one
+// more "contractor". Emergency repairs overall: 9 contractors from a list of 8.
+Contractors (Repairs Table) =
+DISTINCTCOUNT ( Repairs[contractor_id] )
+
+// Same idea, without the blank. Simple, fast, right for a plain count.
+Contractors Used (No Blank) =
+DISTINCTCOUNTNOBLANK ( Repairs[contractor_id] )
+
+// ---------- 3. CROSSFILTER ----------
+// Lets the filter on Repairs flow back to Contractors, for this calculation only.
+// COUNTROWS of a table reference never counts the blank row Power BI adds for
+// unmatched IDs, so repair 127 (no contractor) is not counted as a contractor.
+// Gives the same number as Contractors Used (No Blank). The reason to use it is the
+// next two measures: they need columns that only Contractors has (is_active, name).
+Contractors Used =
+CALCULATE (
+    COUNTROWS ( Contractors ),
+    CROSSFILTER ( Repairs[contractor_id], Contractors[contractor_id], BOTH )
+)
+
+// Contractors who did the work AND are still marked active.
+// KEEPFILTERS so a slicer on is_active is respected rather than overwritten.
+Active Contractors Used =
+CALCULATE (
+    [Contractors Used],
+    KEEPFILTERS ( Contractors[is_active] = TRUE () )
+)
+// If is_active loaded as a whole number (1/0) rather than True/False,
+// use Contractors[is_active] = 1 instead.
+
+// Who is behind the number: the names, with "(inactive)" where flagged.
+// Without the CROSSFILTER line this lists all 8 contractors on every row.
+Contractors Behind =
+CALCULATE (
+    CONCATENATEX (
+        Contractors,
+        Contractors[name] & IF ( NOT Contractors[is_active], " (inactive)" ),
+        ", ",
+        Contractors[name], ASC
+    ),
+    CROSSFILTER ( Repairs[contractor_id], Contractors[contractor_id], BOTH )
+)
+
+// ---------- 4. For the hook card ----------
+// Repairs sent to a contractor now marked inactive. A filter on Contractors flows down to
+// Repairs normally, so no CROSSFILTER is needed here.
+// Use == (strictly equal), not =. The blank row Power BI adds for repairs with no
+// contractor has is_active BLANK, and BLANK = FALSE () is TRUE in DAX. With a single =
+// repair 127 (no contractor) is counted and plumbing shows 4 of 6 instead of 3 of 6.
+// Found in Power BI on 10 Dec 2026.
+Repairs To Inactive =
+CALCULATE ( [Repair Count], KEEPFILTERS ( Contractors[is_active] == FALSE () ) ) + 0
+
+Repairs Assigned =
+CALCULATE ( [Repair Count], KEEPFILTERS ( NOT ISBLANK ( Repairs[contractor_id] ) ) )
+
+// "3 of 6" for plumbing emergencies.
+Inactive Share Label =
+[Repairs To Inactive] & " of " & [Repairs Assigned]
+
+
+// =====================================================================
+// DAX queries to check the measures against the SQL. Paste each into
+// DAX query view (Power BI Desktop, left-hand bar) and press Run.
+// =====================================================================
+
+// ---------- Query 1. By priority (matches SQL step 1) ----------
+// EXPECT 3 rows (sorted by name, so Routine comes before Urgent):
+//   Emergency  38  usual 8  repairs table 9  no blank 8  used 8  active 7
+//   Routine   250  usual 8  repairs table 9  no blank 8  used 8  active 7
+//   Urgent    142  usual 8  repairs table 9  no blank 8  used 8  active 7
+EVALUATE
+SUMMARIZECOLUMNS (
+    Repairs[priority],
+    "Repairs", [Repair Count],
+    "Usual", [Contractors (Usual)],
+    "Repairs table", [Contractors (Repairs Table)],
+    "No blank", [Contractors Used (No Blank)],
+    "Used", [Contractors Used],
+    "Active", [Active Contractors Used]
+)
+ORDER BY Repairs[priority]
+
+// ---------- Query 2. Emergency repairs by type (matches SQL step 2) ----------
+// EXPECT 7 rows:
+//   Heating         13  usual 8  repairs table 1  no blank 1  used 1  active 1  Contractor 01 (Heating)
+//   Plumbing         7  usual 8  repairs table 3  no blank 2  used 2  active 1  Contractor 02 (Plumbing), Contractor 08 (Plumbing) (inactive)
+//   Joinery          5  usual 8  repairs table 1  no blank 1  used 1  active 1  Contractor 06 (Joinery)
+//   Damp and Mould   4  usual 8  repairs table 1  no blank 1  used 1  active 1  Contractor 04 (Damp and Mould)
+//   Electrical       4  usual 8  repairs table 1  no blank 1  used 1  active 1  Contractor 03 (Electrical)
+//   Windows          3  usual 8  repairs table 1  no blank 1  used 1  active 1  Contractor 07 (Windows)
+//   Roofing          2  usual 8  repairs table 1  no blank 1  used 1  active 1  Contractor 05 (Roofing)
+EVALUATE
+SUMMARIZECOLUMNS (
+    Repairs[category],
+    TREATAS ( { "Emergency" }, Repairs[priority] ),
+    "Repairs", [Repair Count],
+    "Usual", [Contractors (Usual)],
+    "Repairs table", [Contractors (Repairs Table)],
+    "No blank", [Contractors Used (No Blank)],
+    "Used", [Contractors Used],
+    "Active", [Active Contractors Used],
+    "Who", [Contractors Behind]
+)
+ORDER BY [Repairs] DESC, Repairs[category]
+
+// ---------- Query 3. Plumbing emergencies, the hook numbers ----------
+// EXPECT 1 row: Repairs 7, Usual 8, Repairs table 3, Used 2, Active 1,
+//               To inactive 3, Assigned 6, Label "3 of 6".
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "Repairs", [Repair Count],
+        "Usual", [Contractors (Usual)],
+        "Repairs table", [Contractors (Repairs Table)],
+        "Used", [Contractors Used],
+        "Active", [Active Contractors Used],
+        "To inactive", [Repairs To Inactive],
+        "Assigned", [Repairs Assigned],
+        "Label", [Inactive Share Label]
+    ),
+    Repairs[priority] = "Emergency",
+    Repairs[category] = "Plumbing"
+)
+
+// ---------- Query 4. The trap, side by side ----------
+// The names measure with and without CROSSFILTER, for plumbing emergencies.
+// EXPECT 1 row:
+//   With CROSSFILTER:    Contractor 02 (Plumbing), Contractor 08 (Plumbing) (inactive)
+//   Without CROSSFILTER: all 8 contractor names
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "With CROSSFILTER", [Contractors Behind],
+        "Without CROSSFILTER", CONCATENATEX ( Contractors, Contractors[name], ", ", Contractors[name], ASC )
+    ),
+    Repairs[priority] = "Emergency",
+    Repairs[category] = "Plumbing"
+)
