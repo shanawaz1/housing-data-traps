@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or contractor.
 
-> **Status: Power BI checked, SQL not yet run on SQL Server.** Every Power BI measure matches the expected results (10 Dec 2026). The SQL expected results were computed from the setup script and are still to be confirmed on SQL Server.
+> **Checked:** every SQL result below was confirmed on SQL Server 2022, and every Power BI measure matches it in Power BI Desktop (10 Dec 2026).
 
 ## The question
 
