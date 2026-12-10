@@ -63,11 +63,14 @@ CALCULATE (
 )
 
 // ---------- 4. For the hook card ----------
-// Repairs sent to a contractor marked inactive. A filter on Contractors flows down to
-// Repairs normally, so no CROSSFILTER is needed here. The blank row has no is_active
-// value, so repairs with no contractor are not counted.
+// Repairs sent to a contractor now marked inactive. A filter on Contractors flows down to
+// Repairs normally, so no CROSSFILTER is needed here.
+// Use == (strictly equal), not =. The blank row Power BI adds for repairs with no
+// contractor has is_active BLANK, and BLANK = FALSE () is TRUE in DAX. With a single =
+// repair 127 (no contractor) is counted and plumbing shows 4 of 6 instead of 3 of 6.
+// Found in Power BI on 10 Dec 2026.
 Repairs To Inactive =
-CALCULATE ( [Repair Count], KEEPFILTERS ( Contractors[is_active] = FALSE () ) ) + 0
+CALCULATE ( [Repair Count], KEEPFILTERS ( Contractors[is_active] == FALSE () ) ) + 0
 
 Repairs Assigned =
 CALCULATE ( [Repair Count], KEEPFILTERS ( NOT ISBLANK ( Repairs[contractor_id] ) ) )
