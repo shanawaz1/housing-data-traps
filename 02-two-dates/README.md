@@ -63,6 +63,10 @@ Why not make the completed date relationship active instead? Then every "reporte
 
 *Built in Power BI Desktop with the measures in this folder. Synthetic data.*
 
+![Table of the 12 repairs completed in October 2026. 8 were reported in August or September and took 8 to 67 days; they are shaded as left out of the usual report. The 4 it counts took 2 to 8 days. Synthetic data.](images/two_dates_october_repairs.png)
+
+*Why the usual report says 5.5 days: it only sees the 4 repairs reported and finished inside October. Same rows as SQL step 7.*
+
 - **October 2026:** 12 repairs completed, not 4. Average 23.7 days, not 5.5.
 - The wrong average made October look like the **fastest** of 31 months. By completion month it was one of the **three slowest**.
 - The wrong count is off in **28 of 31** months: too low in 13, too high in 15. It is not a steady bias you can adjust for.
