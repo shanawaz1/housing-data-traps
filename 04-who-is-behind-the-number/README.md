@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or contractor.
 
-> **Status:** expected results were worked out from the setup script. Not yet confirmed on SQL Server or in Power BI. The two images are layout mockups, to be replaced by the Power BI pages.
+> **Status:** every SQL result below was confirmed on SQL Server (10 Dec 2026). Power BI check still to do. The two images are layout mockups, to be replaced by the Power BI pages.
 
 ## The question
 

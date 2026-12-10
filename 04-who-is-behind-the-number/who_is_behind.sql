@@ -3,8 +3,7 @@
    Database: HousingPractice (SYNTHETIC data, built for practice; not a real landlord).
    Build it first with sql/01_setup_housingpractice.sql.
    Run each step in order, in ONE query window. Each step says what result to expect.
-   Expected results were worked out from the setup script on 10 Dec 2026 and are
-   NOT YET confirmed on SQL Server. Some steps show the message
+   Every EXPECT below matches the real result from SQL Server on 10 Dec 2026. Some steps show the message
    "Null value is eliminated by an aggregate". That is expected and harmless.
    ===================================================================== */
 USE HousingPractice;
