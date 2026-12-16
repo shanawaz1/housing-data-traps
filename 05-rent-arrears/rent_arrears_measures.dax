@@ -1,0 +1,158 @@
+// =====================================================================
+// Money: rent arrears at month end. Measures for Power BI.
+// Data: HousingPractice (SYNTHETIC). Model: RentTransactions, DimDate, Tenancies.
+// Relationships: DimDate[date] 1 -> * RentTransactions[txn_date] (active)
+//                Tenancies[tenancy_id] 1 -> * RentTransactions[tenancy_id] (active)
+// STATUS: expected results come from the SQL in rent_arrears.sql. Not yet run in Power BI.
+// =====================================================================
+
+
+// ---------- 1. The USUAL measure (wrong) ----------
+// Drag [balance] onto a visual and Power BI writes this for you.
+// [balance] is a running balance, a snapshot. Adding snapshots over time double counts.
+// EXPECT: Oct 2026 = 136,816.40. Card with no date filter = 1,680,420.84.
+Usual Arrears =
+SUM ( RentTransactions[balance] )
+
+
+// ---------- 2. Two textbook fixes that ALSO fail here ----------
+// LASTDATE takes the last day of the month. Nobody paid or was charged on 31 Oct 2026.
+// EXPECT: Oct 2026 = (Blank).
+Arrears LASTDATE (wrong) =
+CALCULATE ( SUM ( RentTransactions[balance] ), LASTDATE ( DimDate[date] ) )
+
+// LASTNONBLANK takes the last day that HAS a row: 26 Oct 2026. Only 2 tenancies
+// had a row that day (36 and 72), so it returns their balances and ignores the other 59.
+// EXPECT: Oct 2026 = 5,234.76.
+Arrears LASTNONBLANK (wrong) =
+CALCULATE (
+    SUM ( RentTransactions[balance] ),
+    LASTNONBLANK ( DimDate[date], CALCULATE ( SUM ( RentTransactions[balance] ) ) )
+)
+// Both assume every tenancy has a row on the same date. In a rent ledger each
+// tenancy's last row falls on a different day, so "last date" must be found per tenancy.
+
+
+// ---------- 3. The FIX: each tenancy's last balance on or before the period end ----------
+// Step by step:
+//   MonthEnd   the last date in the current filter (31 Oct 2026 on an Oct row).
+//   Balances   one row per tenancy, looking at ALL its rows up to MonthEnd
+//              (REMOVEFILTERS lifts the month so earlier months count),
+//              with the balance from its latest row. txn_id rises with txn_date inside
+//              each tenancy (checked in SQL), so MAX(txn_id) is the latest row.
+//   RETURN     add only positive balances. Credit is shown in its own measure.
+//   The IF stops the line running on past the last ledger date with a flat value.
+// EXPECT: Oct 2026 = 60,171.40. Jun 2026 = 49,238.66. Card with no date filter = 60,171.40.
+Arrears at Month End =
+VAR MonthEnd = MAX ( DimDate[date] )
+VAR FirstLedgerDate = CALCULATE ( MIN ( RentTransactions[txn_date] ), REMOVEFILTERS () )
+VAR LastLedgerDate  = CALCULATE ( MAX ( RentTransactions[txn_date] ), REMOVEFILTERS () )
+VAR Balances =
+    CALCULATETABLE (
+        ADDCOLUMNS (
+            VALUES ( RentTransactions[tenancy_id] ),
+            "@Balance",
+                VAR LastId = CALCULATE ( MAX ( RentTransactions[txn_id] ) )
+                RETURN CALCULATE ( SUM ( RentTransactions[balance] ), RentTransactions[txn_id] = LastId )
+        ),
+        REMOVEFILTERS ( DimDate ),
+        RentTransactions[txn_date] <= MonthEnd
+    )
+RETURN
+    IF (
+        MIN ( DimDate[date] ) <= LastLedgerDate && MonthEnd >= FirstLedgerDate,
+        SUMX ( FILTER ( Balances, [@Balance] > 0 ), [@Balance] )
+    )
+
+
+// Same pattern, counting tenancies that owe money.
+// EXPECT: Oct 2026 = 45. Card with no date filter = 45.
+Tenancies in Arrears =
+VAR MonthEnd = MAX ( DimDate[date] )
+VAR FirstLedgerDate = CALCULATE ( MIN ( RentTransactions[txn_date] ), REMOVEFILTERS () )
+VAR LastLedgerDate  = CALCULATE ( MAX ( RentTransactions[txn_date] ), REMOVEFILTERS () )
+VAR Balances =
+    CALCULATETABLE (
+        ADDCOLUMNS (
+            VALUES ( RentTransactions[tenancy_id] ),
+            "@Balance",
+                VAR LastId = CALCULATE ( MAX ( RentTransactions[txn_id] ) )
+                RETURN CALCULATE ( SUM ( RentTransactions[balance] ), RentTransactions[txn_id] = LastId )
+        ),
+        REMOVEFILTERS ( DimDate ),
+        RentTransactions[txn_date] <= MonthEnd
+    )
+RETURN
+    IF (
+        MIN ( DimDate[date] ) <= LastLedgerDate && MonthEnd >= FirstLedgerDate,
+        COUNTROWS ( FILTER ( Balances, [@Balance] > 0 ) )
+    )
+
+
+// Credit: money the landlord owes back. Kept separate so it does not hide arrears.
+// EXPECT: Oct 2026 = -1,209.89 (4 tenancies).
+Credit at Month End =
+VAR MonthEnd = MAX ( DimDate[date] )
+VAR FirstLedgerDate = CALCULATE ( MIN ( RentTransactions[txn_date] ), REMOVEFILTERS () )
+VAR LastLedgerDate  = CALCULATE ( MAX ( RentTransactions[txn_date] ), REMOVEFILTERS () )
+VAR Balances =
+    CALCULATETABLE (
+        ADDCOLUMNS (
+            VALUES ( RentTransactions[tenancy_id] ),
+            "@Balance",
+                VAR LastId = CALCULATE ( MAX ( RentTransactions[txn_id] ) )
+                RETURN CALCULATE ( SUM ( RentTransactions[balance] ), RentTransactions[txn_id] = LastId )
+        ),
+        REMOVEFILTERS ( DimDate ),
+        RentTransactions[txn_date] <= MonthEnd
+    )
+RETURN
+    IF (
+        MIN ( DimDate[date] ) <= LastLedgerDate && MonthEnd >= FirstLedgerDate,
+        SUMX ( FILTER ( Balances, [@Balance] < 0 ), [@Balance] )
+    )
+
+
+// How far out the usual measure is. Not a correction factor: it moves from 4.27 to 2.09.
+// EXPECT: Oct 2026 = 2.27.
+Times Overstated =
+DIVIDE ( [Usual Arrears], [Arrears at Month End] )
+
+
+// =====================================================================
+// CHECK QUERIES: paste into DAX query view (Power BI Desktop) and run.
+// =====================================================================
+
+// Query 1. Totals, no date filter.
+// EXPECT: Usual 1680420.84, Arrears 60171.40, In arrears 45, Credit -1209.89.
+EVALUATE
+ROW (
+    "Usual", [Usual Arrears],
+    "Arrears", [Arrears at Month End],
+    "In arrears", [Tenancies in Arrears],
+    "Credit", [Credit at Month End]
+)
+
+// Query 2. By month. EXPECT: 19 rows, same numbers as SQL step 5
+// (Apr 2025 40669.30 / 9520.35 ... Jun 2026 108471.20 / 49238.66 ... Oct 2026 136816.40 / 60171.40).
+EVALUATE
+SUMMARIZECOLUMNS (
+    DimDate[year], DimDate[month_num],
+    "Usual", [Usual Arrears],
+    "Real", [Arrears at Month End],
+    "In arrears", [Tenancies in Arrears],
+    "Times", [Times Overstated]
+)
+ORDER BY DimDate[year], DimDate[month_num]
+
+// Query 3. October 2026: the two textbook fixes.
+// EXPECT: LASTDATE (Blank), LASTNONBLANK 5234.76, Fix 60171.40.
+EVALUATE
+CALCULATETABLE (
+    ROW (
+        "LASTDATE", [Arrears LASTDATE (wrong)],
+        "LASTNONBLANK", [Arrears LASTNONBLANK (wrong)],
+        "Fix", [Arrears at Month End]
+    ),
+    DimDate[year] = 2026, DimDate[month_num] = 10
+)

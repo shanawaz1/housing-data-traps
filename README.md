@@ -14,6 +14,7 @@
 | 2 | Two dates, one fact | Oct 2026: 12 repairs completed in 23.7 days, usual report 4 in 5.5 | [02-two-dates](02-two-dates/) |
 | 3 | Data quality | 18 repairs have no contractor; the usual report drops them and £9,332 of spend | [03-data-quality](03-data-quality/) |
 | 4 | Who is behind the number | Usual count: 8 contractors behind every emergency type; really 1 active each | [04-who-is-behind-the-number](04-who-is-behind-the-number/) |
+| 5 | Money | Arrears at 31 Oct 2026: £60,171 owed; summing the running balance says £136,816 | [05-rent-arrears](05-rent-arrears/) |
 
 More parts are added as they are published.
 
@@ -48,6 +49,7 @@ sql/                 setup script that builds HousingPractice
 02-two-dates/        queries, measures, README and chart for part 2
 03-data-quality/     checks, measures and README for part 3
 04-who-is-behind-the-number/  contractor counts (CROSSFILTER), measures and README for part 4
+05-rent-arrears/     month-end arrears from a running balance, measures and README for part 5
 ```
 
 Each part has its own README with the question, data, model, queries and measures, result and limitations, and the result you should get from every query.
