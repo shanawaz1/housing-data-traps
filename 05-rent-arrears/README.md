@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or tenancy.
 
-> **Status:** expected results were worked out by loading the setup script into another database engine. Not yet run on SQL Server or checked in Power BI. This line is replaced once both are confirmed.
+> **Status:** every SQL result below was confirmed on SQL Server (16 Dec 2026). Power BI check pending.
 
 ![Rent arrears at month end: £60,171 owed vs £136,816 in the usual report](images/rent_arrears_dashboard.png)
 
