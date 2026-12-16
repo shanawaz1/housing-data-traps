@@ -6,7 +6,7 @@
 
 > **Synthetic data.** Every number here comes from a database generated for practice. None of it describes a real landlord, tenant or tenancy.
 
-> **Status:** every SQL result below was confirmed on SQL Server (16 Dec 2026). Power BI check pending.
+> **Checked:** every SQL result below was confirmed on SQL Server, and all 3 DAX check queries match it in Power BI Desktop (16 Dec 2026).
 
 ![Rent arrears at month end: £60,171 owed vs £136,816 in the usual report](images/rent_arrears_dashboard.png)
 
@@ -43,6 +43,8 @@ Both assume every tenancy has a row on the same date. In a rent ledger each tena
 - `DimDate[date]` to `RentTransactions[txn_date]`: one to many, active.
 - `Tenancies[tenancy_id]` to `RentTransactions[tenancy_id]`: one to many, active.
 - Set `balance` to **Don't summarize** in the model, so nobody can drag it onto a visual and get `SUM` by accident.
+- Set `balance` and `amount` to **Fixed decimal number**. Loaded as Decimal number (floating point) they add up to values like 25264.639999999996.
+- Never put a DAX function name followed by a bracket in a measure name, such as `Arrears LASTNONBLANK (wrong)`. The formula bar reads it as a function call and fails.
 
 ## Queries and measures
 
