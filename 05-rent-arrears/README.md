@@ -62,6 +62,8 @@ Both assume every tenancy has a row on the same date. In a rent ledger each tena
 | 7 | Reconcile: opening + movements = net | 5,940.00 + 53,021.51 = 58,961.51, difference 0.00 |
 | 8 | Top 5 balances, usual vs real | Tenancy 10: 11,999.67 vs 5,808.93 (46.2 weeks of rent) |
 
+[`rent_arrears.pbix`](rent_arrears.pbix) is the Power BI file (RentTransactions, DimDate, Tenancies; source `localhost\SQLEXPRESS`; 2 pages).
+
 [`rent_arrears_measures.dax`](rent_arrears_measures.dax) has the usual measure, the two textbook fixes that fail, the fix (`Arrears at Month End`, `Tenancies in Arrears`, `Credit at Month End`) and three check queries for DAX query view with expected results.
 
 How the fix works, in one breath: for the last date in the filter, lift the month filter, keep every row up to that date, take each tenancy's latest row, then add up only the positive balances.
