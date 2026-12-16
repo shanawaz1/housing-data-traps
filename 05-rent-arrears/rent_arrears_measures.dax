@@ -18,13 +18,13 @@ SUM ( RentTransactions[balance] )
 // ---------- 2. Two textbook fixes that ALSO fail here ----------
 // LASTDATE takes the last day of the month. Nobody paid or was charged on 31 Oct 2026.
 // EXPECT: Oct 2026 = (Blank).
-Arrears LASTDATE (wrong) =
+Wrong Arrears LastDate =
 CALCULATE ( SUM ( RentTransactions[balance] ), LASTDATE ( DimDate[date] ) )
 
 // LASTNONBLANK takes the last day that HAS a row: 26 Oct 2026. Only 2 tenancies
 // had a row that day (36 and 72), so it returns their balances and ignores the other 59.
 // EXPECT: Oct 2026 = 5,234.76.
-Arrears LASTNONBLANK (wrong) =
+Wrong Arrears LastNonBlank =
 CALCULATE (
     SUM ( RentTransactions[balance] ),
     LASTNONBLANK ( DimDate[date], CALCULATE ( SUM ( RentTransactions[balance] ) ) )
@@ -150,8 +150,8 @@ ORDER BY DimDate[year], DimDate[month_num]
 EVALUATE
 CALCULATETABLE (
     ROW (
-        "LASTDATE", [Arrears LASTDATE (wrong)],
-        "LASTNONBLANK", [Arrears LASTNONBLANK (wrong)],
+        "LASTDATE", [Wrong Arrears LastDate],
+        "LASTNONBLANK", [Wrong Arrears LastNonBlank],
         "Fix", [Arrears at Month End]
     ),
     DimDate[year] = 2026, DimDate[month_num] = 10
